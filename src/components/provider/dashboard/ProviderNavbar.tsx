@@ -2,17 +2,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import {
   Wrench,
-  Menu,
   Sun,
   Moon,
+  ChevronDown,
   User,
   LayoutDashboard,
   LogOut,
-  ChevronDown,
+  Menu,
   BriefcaseBusiness,
 } from "lucide-react";
 
@@ -26,6 +26,32 @@ interface ProviderUser {
 interface ProviderNavbarProps {
   onMenuClick: () => void;
 }
+
+// Convert the stored profile image path into a valid image URL.
+const getProfileImageUrl = (image?: string) => {
+  if (!image) return "";
+
+  const trimmedImage = image.trim();
+
+  if (!trimmedImage) return "";
+
+  if (
+    trimmedImage.startsWith("http://") ||
+    trimmedImage.startsWith("https://")
+  ) {
+    return trimmedImage;
+  }
+
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api"
+  ).replace(/\/api\/?$/, "");
+
+  const imagePath = trimmedImage.startsWith("/")
+    ? trimmedImage
+    : `/${trimmedImage}`;
+
+  return `${baseUrl}${imagePath}`;
+};
 
 function subscribeAuth(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -79,7 +105,6 @@ export default function ProviderNavbar({
 }: ProviderNavbarProps) {
   const router = useRouter();
 
-  const [profileOpen, setProfileOpen] = useState(false);
   const [failedImageUrl, setFailedImageUrl] = useState("");
 
   const storedUser = useSyncExternalStore(
@@ -106,19 +131,16 @@ export default function ProviderNavbar({
     user = null;
   }
 
-  const avatarUrl = user?.profileImage
-    ? `${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api").replace(/\/api\/?$/, "")}${user.profileImage}`
-    : "";
+  const avatarUrl = getProfileImageUrl(user?.profileImage);
 
   const showAvatarImage =
     Boolean(avatarUrl) && failedImageUrl !== avatarUrl;
-
-  const initial = user?.name?.trim()?.charAt(0).toUpperCase() || "P";
 
   const toggleTheme = () => {
     const newTheme = theme === "light" ? "dark" : "light";
 
     localStorage.setItem("servicehub-theme", newTheme);
+
     document.documentElement.setAttribute("data-theme", newTheme);
 
     window.dispatchEvent(new Event("servicehub-theme-change"));
@@ -133,14 +155,16 @@ export default function ProviderNavbar({
 
     window.dispatchEvent(new Event("servicehub-auth-change"));
 
-    setProfileOpen(false);
     router.push("/login");
   };
 
+  const initial =
+    user?.name?.trim()?.charAt(0).toUpperCase() || "P";
+
   return (
     <header className="sticky top-0 z-40 border-b border-base-300 bg-base-100">
-      <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2">
           <button
             onClick={onMenuClick}
             className="btn btn-ghost btn-square lg:hidden"
@@ -149,7 +173,7 @@ export default function ProviderNavbar({
             <Menu size={23} />
           </button>
 
-          <Link href="/provider/dashboard" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <div className="rounded-xl bg-primary p-2 text-primary-content">
               <Wrench size={22} />
             </div>
@@ -160,12 +184,31 @@ export default function ProviderNavbar({
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="relative">
-            <button
-              onClick={() => setProfileOpen(!profileOpen)}
-              className="flex items-center gap-2 rounded-full border border-base-300 bg-base-100 px-2 py-1.5 transition hover:bg-base-200"
-              aria-label="Open provider profile menu"
+        <nav className="hidden items-center gap-8 md:flex">
+          <Link href="/" className="text-sm font-semibold hover:text-primary">
+            Home
+          </Link>
+
+          <Link
+            href="/services"
+            className="text-sm font-semibold hover:text-primary"
+          >
+            Services
+          </Link>
+
+          <Link
+            href="/about"
+            className="text-sm font-semibold hover:text-primary"
+          >
+            About
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          <div className="dropdown dropdown-end">
+            <label
+              tabIndex={0}
+              className="btn btn-ghost flex h-auto gap-2 px-2"
             >
               <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-base-300 bg-primary text-primary-content">
                 {showAvatarImage ? (
@@ -184,54 +227,47 @@ export default function ProviderNavbar({
                 <p className="max-w-28 truncate text-sm font-bold">
                   {user?.name || "Provider"}
                 </p>
-                <p className="text-xs text-base-content/60">PROVIDER</p>
+
+                <p className="text-xs text-base-content/60">
+                  PROVIDER
+                </p>
               </div>
 
-              <ChevronDown
-                size={15}
-                className={`transition-transform ${profileOpen ? "rotate-180" : ""
-                  }`}
-              />
-            </button>
+              <ChevronDown size={15} />
+            </label>
 
-            {profileOpen && (
-              <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-base-300 bg-base-100 p-2 shadow-xl">
-                <div className="border-b border-base-300 px-3 py-3">
-                  <p className="font-bold">{user?.name || "Provider"}</p>
-                  <p className="truncate text-xs text-base-content/60">
-                    {user?.email}
-                  </p>
-                </div>
-
-                <Link
-                  href="/provider/dashboard"
-                  onClick={() => setProfileOpen(false)}
-                  className="mt-2 flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-base-200"
-                >
+            <ul
+              tabIndex={0}
+              className="dropdown-content menu z-50 mt-3 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl"
+            >
+              <li>
+                <Link href="/provider/dashboard">
                   <LayoutDashboard size={17} />
                   Dashboard
                 </Link>
+              </li>
 
-                <Link
-                  href="/provider/profile"
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-base-200"
-                >
+              <li>
+                <Link href="/provider/profile">
                   <User size={17} />
                   My Profile
                 </Link>
+              </li>
 
-                <div className="my-2 border-t border-base-300" />
+              <li>
+                <Link href="/provider/services">
+                  <BriefcaseBusiness size={17} />
+                  My Services
+                </Link>
+              </li>
 
-                <button
-                  onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-error hover:bg-error/10"
-                >
+              <li>
+                <button onClick={handleLogout} className="text-error">
                   <LogOut size={17} />
                   Logout
                 </button>
-              </div>
-            )}
+              </li>
+            </ul>
           </div>
 
           <button
@@ -240,7 +276,11 @@ export default function ProviderNavbar({
             aria-label="Toggle theme"
             title="Toggle dark/light mode"
           >
-            {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
+            {theme === "light" ? (
+              <Moon size={20} />
+            ) : (
+              <Sun size={20} />
+            )}
           </button>
         </div>
       </div>

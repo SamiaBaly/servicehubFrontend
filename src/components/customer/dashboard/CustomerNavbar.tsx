@@ -26,6 +26,32 @@ interface CustomerNavbarProps {
   onMenuClick: () => void;
 }
 
+// Convert the stored profile image path into a valid image URL.
+const getProfileImageUrl = (image?: string) => {
+  if (!image) return "";
+
+  const trimmedImage = image.trim();
+
+  if (!trimmedImage) return "";
+
+  if (
+    trimmedImage.startsWith("http://") ||
+    trimmedImage.startsWith("https://")
+  ) {
+    return trimmedImage;
+  }
+
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api"
+  ).replace(/\/api\/?$/, "");
+
+  const imagePath = trimmedImage.startsWith("/")
+    ? trimmedImage
+    : `/${trimmedImage}`;
+
+  return `${baseUrl}${imagePath}`;
+};
+
 function subscribeAuth(callback: () => void) {
   window.addEventListener("storage", callback);
   window.addEventListener("servicehub-auth-change", callback);
@@ -77,6 +103,7 @@ export default function CustomerNavbar({
   onMenuClick,
 }: CustomerNavbarProps) {
   const router = useRouter();
+
   const [failedImageUrl, setFailedImageUrl] = useState("");
 
   const storedUser = useSyncExternalStore(
@@ -103,9 +130,7 @@ export default function CustomerNavbar({
     user = null;
   }
 
-  const avatarUrl = user?.profileImage
-    ? `${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api").replace(/\/api\/?$/, "")}${user.profileImage}`
-    : "";
+  const avatarUrl = getProfileImageUrl(user?.profileImage);
 
   const showAvatarImage =
     Boolean(avatarUrl) && failedImageUrl !== avatarUrl;
@@ -114,6 +139,7 @@ export default function CustomerNavbar({
     const newTheme = theme === "light" ? "dark" : "light";
 
     localStorage.setItem("servicehub-theme", newTheme);
+
     document.documentElement.setAttribute("data-theme", newTheme);
 
     window.dispatchEvent(new Event("servicehub-theme-change"));
@@ -122,14 +148,17 @@ export default function CustomerNavbar({
   const handleLogout = () => {
     localStorage.removeItem("servicehub_token");
     localStorage.removeItem("servicehub_user");
+
     sessionStorage.removeItem("servicehub_token");
     sessionStorage.removeItem("servicehub_user");
 
     window.dispatchEvent(new Event("servicehub-auth-change"));
+
     router.push("/login");
   };
 
-  const initial = user?.name?.trim()?.charAt(0).toUpperCase() || "C";
+  const initial =
+    user?.name?.trim()?.charAt(0).toUpperCase() || "C";
 
   return (
     <header className="sticky top-0 z-40 border-b border-base-300 bg-base-100">
@@ -158,17 +187,28 @@ export default function CustomerNavbar({
           <Link href="/" className="text-sm font-semibold hover:text-primary">
             Home
           </Link>
-          <Link href="/services" className="text-sm font-semibold hover:text-primary">
+
+          <Link
+            href="/services"
+            className="text-sm font-semibold hover:text-primary"
+          >
             Services
           </Link>
-          <Link href="/about" className="text-sm font-semibold hover:text-primary">
+
+          <Link
+            href="/about"
+            className="text-sm font-semibold hover:text-primary"
+          >
             About
           </Link>
         </nav>
 
         <div className="flex items-center gap-3">
           <div className="dropdown dropdown-end">
-            <label tabIndex={0} className="btn btn-ghost flex h-auto gap-2 px-2">
+            <label
+              tabIndex={0}
+              className="btn btn-ghost flex h-auto gap-2 px-2"
+            >
               <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-base-300 bg-primary text-primary-content">
                 {showAvatarImage ? (
                   <img
@@ -186,7 +226,10 @@ export default function CustomerNavbar({
                 <p className="max-w-28 truncate text-sm font-bold">
                   {user?.name || "Customer"}
                 </p>
-                <p className="text-xs text-base-content/60">CUSTOMER</p>
+
+                <p className="text-xs text-base-content/60">
+                  CUSTOMER
+                </p>
               </div>
 
               <ChevronDown size={15} />
@@ -225,7 +268,11 @@ export default function CustomerNavbar({
             aria-label="Toggle theme"
             title="Toggle dark/light mode"
           >
-            {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
+            {theme === "light" ? (
+              <Moon size={20} />
+            ) : (
+              <Sun size={20} />
+            )}
           </button>
         </div>
       </div>

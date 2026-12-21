@@ -39,14 +39,17 @@ const banners = [
 
 export default function HeroSection() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
+    if (isPaused) return;
+
     const interval = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % banners.length);
-    }, 4000);
+    }, 5000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isPaused]);
 
   const nextSlide = () => {
     setActiveIndex((prev) => (prev + 1) % banners.length);
@@ -59,8 +62,11 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative flex min-h-[650px] items-center justify-center overflow-hidden bg-base-200">
-
+    <section
+      className="relative flex min-h-[600px] items-center justify-center overflow-hidden bg-base-200 sm:min-h-[680px]"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
       {/* Background Banners */}
       {banners.map((banner, index) => (
         <div
@@ -72,12 +78,12 @@ export default function HeroSection() {
       ))}
 
       {/* Dark Overlay */}
-      <div className="absolute inset-0 bg-black/65" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40" />
 
       {/* Hero Content */}
-      <div className="relative z-10 mx-auto max-w-4xl px-6 py-24 text-center text-white">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-5 py-24 text-center text-white sm:px-8">
 
-        <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2 text-sm font-medium backdrop-blur-md">
+        <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2 text-xs font-semibold backdrop-blur-md sm:text-sm">
           <ShieldCheck size={18} className="text-primary" />
           Trusted Local Service Platform
         </div>
@@ -89,32 +95,39 @@ export default function HeroSection() {
           </span>
         </h1>
 
-        <p className="mx-auto mb-8 max-w-2xl text-base leading-8 text-white/85 sm:text-lg">
+        <p className="mx-auto mb-8 max-w-2xl text-sm leading-7 text-white/85 sm:text-lg sm:leading-8">
           Find trusted professionals for all your everyday needs.
           Book reliable local services quickly, easily and confidently
           with ServiceHub.
         </p>
 
-        {/* Current Banner Title */}
-        <div className="mb-8 min-h-16">
-          <p className="text-2xl font-bold transition-all duration-500 sm:text-3xl">
+        {/* Current Banner Information */}
+        <div className="mb-9 min-h-20">
+          <h2
+            key={banners[activeIndex].title}
+            className="animate-[fadeIn_0.6s_ease-in-out] text-2xl font-bold sm:text-3xl"
+          >
             {banners[activeIndex].title}
-          </p>
+          </h2>
+
           <p className="mt-2 text-sm text-white/80 sm:text-base">
             {banners[activeIndex].subtitle}
           </p>
         </div>
 
-        {/* Buttons */}
+        {/* Action Buttons */}
         <div className="flex flex-wrap justify-center gap-4">
-          <Link href="/services" className="btn btn-primary btn-lg">
+          <Link
+            href="/services"
+            className="btn btn-primary btn-lg"
+          >
             Explore Services
             <ArrowRight size={20} />
           </Link>
 
           <Link
             href="/register"
-            className="btn btn-outline btn-lg border-white text-white hover:bg-white hover:text-black"
+            className="btn btn-outline btn-lg border-white text-white hover:border-white hover:bg-white hover:text-black"
           >
             Become a Provider
           </Link>
@@ -124,6 +137,7 @@ export default function HeroSection() {
         <div className="mt-12 flex items-center justify-center gap-5">
 
           <button
+            type="button"
             onClick={prevSlide}
             aria-label="Previous banner"
             className="btn btn-circle btn-sm border-white/40 bg-white/10 text-white hover:bg-white hover:text-black"
@@ -135,17 +149,20 @@ export default function HeroSection() {
             {banners.map((banner, index) => (
               <button
                 key={banner.title}
+                type="button"
                 onClick={() => setActiveIndex(index)}
                 aria-label={`Go to ${banner.title}`}
+                aria-current={activeIndex === index ? "true" : undefined}
                 className={`h-2.5 rounded-full transition-all duration-300 ${activeIndex === index
                     ? "w-9 bg-primary"
-                    : "w-2.5 bg-white/60"
+                    : "w-2.5 bg-white/60 hover:bg-white"
                   }`}
               />
             ))}
           </div>
 
           <button
+            type="button"
             onClick={nextSlide}
             aria-label="Next banner"
             className="btn btn-circle btn-sm border-white/40 bg-white/10 text-white hover:bg-white hover:text-black"
@@ -156,7 +173,8 @@ export default function HeroSection() {
         </div>
 
         <p className="mt-4 text-xs tracking-widest text-white/60">
-          {String(activeIndex + 1).padStart(2, "0")} / 04
+          {String(activeIndex + 1).padStart(2, "0")} /{" "}
+          {String(banners.length).padStart(2, "0")}
         </p>
 
       </div>

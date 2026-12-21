@@ -34,11 +34,16 @@ function ServicesContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [search, setSearch] = useState(
+  const [searchInput, setSearchInput] = useState(
     searchParams.get("service") || ""
   );
 
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState(
+    categories.includes(searchParams.get("category") || "")
+      ? searchParams.get("category") || "All"
+      : "All"
+  );
+
   const [sort, setSort] = useState("newest");
 
   const fetchServices = useCallback(async () => {
@@ -55,7 +60,7 @@ function ServicesContent() {
         throw new Error(result.message || "Failed to load services.");
       }
 
-      setServices(result.services);
+      setServices(result.services || []);
     } catch (err) {
       setError(
         err instanceof Error
@@ -83,7 +88,7 @@ function ServicesContent() {
         }
 
         if (!cancelled) {
-          setServices(result.services);
+          setServices(result.services || []);
           setError("");
         }
       } catch (err) {
@@ -110,13 +115,15 @@ function ServicesContent() {
 
   const filteredServices = services
     .filter((service) => {
-      const searchTerm = search.toLowerCase().trim();
+      const searchTerm = searchInput.toLowerCase().trim();
 
       const matchesSearch =
         service.name.toLowerCase().includes(searchTerm) ||
         service.description.toLowerCase().includes(searchTerm) ||
         service.category.toLowerCase().includes(searchTerm) ||
-        service.provider?.name.toLowerCase().includes(searchTerm);
+        (service.provider?.name || "")
+          .toLowerCase()
+          .includes(searchTerm);
 
       const matchesCategory =
         category === "All" || service.category === category;
@@ -134,9 +141,15 @@ function ServicesContent() {
       );
     });
 
-  const handleRetry = async () => {
+  const handleClearFilters = () => {
+    setSearchInput("");
+    setCategory("All");
+    setSort("newest");
+  };
+
+  const handleRetry = () => {
     setLoading(true);
-    await fetchServices();
+    fetchServices();
   };
 
   return (
@@ -146,6 +159,7 @@ function ServicesContent() {
       <section className="bg-primary py-16 text-primary-content">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
+
             <div className="mb-4 flex justify-center">
               <div className="rounded-2xl bg-white/15 p-4">
                 <Wrench size={35} />
@@ -159,6 +173,7 @@ function ServicesContent() {
             <p className="mt-4 text-sm text-primary-content/80 sm:text-base">
               Find trusted professionals for all your home service needs.
             </p>
+
           </div>
         </div>
       </section>
@@ -167,6 +182,7 @@ function ServicesContent() {
 
         {/* Search and Filters */}
         <div className="mb-8 rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
+
           <div className="grid gap-4 md:grid-cols-3">
 
             <label className="input input-bordered flex items-center gap-2">
@@ -175,8 +191,8 @@ function ServicesContent() {
               <input
                 type="text"
                 placeholder="Search services..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="grow"
               />
             </label>
@@ -212,20 +228,34 @@ function ServicesContent() {
         </div>
 
         {/* Result Heading */}
-        <div className="mb-6">
-          <h2 className="text-xl font-bold sm:text-2xl">
-            Available Services
-          </h2>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
 
-          <p className="mt-1 text-sm text-base-content/60">
-            {filteredServices.length} services found
-          </p>
+          <div>
+            <h2 className="text-xl font-bold sm:text-2xl">
+              Available Services
+            </h2>
+
+            <p className="mt-1 text-sm text-base-content/60">
+              {filteredServices.length} services found
+            </p>
+          </div>
+
+          {(searchInput || category !== "All" || sort !== "newest") && (
+            <button
+              onClick={handleClearFilters}
+              className="btn btn-outline btn-sm"
+            >
+              Clear Filters
+            </button>
+          )}
+
         </div>
 
         {/* Loading */}
         {loading && (
           <div className="flex min-h-64 items-center justify-center">
             <div className="text-center">
+
               <Loader2
                 size={40}
                 className="mx-auto animate-spin text-primary"
@@ -234,6 +264,7 @@ function ServicesContent() {
               <p className="mt-3 text-sm text-base-content/60">
                 Loading services...
               </p>
+
             </div>
           </div>
         )}
@@ -241,6 +272,7 @@ function ServicesContent() {
         {/* Error */}
         {!loading && error && (
           <div className="rounded-2xl border border-error/20 bg-base-100 px-5 py-12 text-center">
+
             <AlertCircle
               size={40}
               className="mx-auto text-error"
@@ -261,24 +293,28 @@ function ServicesContent() {
               <RefreshCw size={17} />
               Try Again
             </button>
+
           </div>
         )}
 
         {/* Service Cards */}
         {!loading && !error && filteredServices.length > 0 && (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
             {filteredServices.map((service) => (
               <ServiceCard
                 key={service._id}
                 service={service}
               />
             ))}
+
           </div>
         )}
 
         {/* Empty State */}
         {!loading && !error && filteredServices.length === 0 && (
           <div className="rounded-2xl border border-base-300 bg-base-100 px-5 py-16 text-center">
+
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Search size={30} />
             </div>
@@ -292,15 +328,12 @@ function ServicesContent() {
             </p>
 
             <button
-              onClick={() => {
-                setSearch("");
-                setCategory("All");
-                setSort("newest");
-              }}
+              onClick={handleClearFilters}
               className="btn btn-outline btn-primary mt-5"
             >
               Clear Filters
             </button>
+
           </div>
         )}
 

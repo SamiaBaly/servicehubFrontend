@@ -1,69 +1,116 @@
 
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { Menu, Sun, Moon, LogOut, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import {
+  Wrench,
+  Sun,
+  Moon,
+  ChevronDown,
+  User,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "react-toastify";
+
+interface AdminUser {
+  name: string;
+  email: string;
+  role: string;
+  profileImage?: string;
+}
 
 interface AdminNavbarProps {
   onMenuClick: () => void;
 }
 
-interface AdminUser {
-  name?: string;
-  email?: string;
-  profileImage?: string;
-}
-
-const subscribe = (callback: () => void) => {
+function subscribeAuth(callback: () => void) {
   window.addEventListener("storage", callback);
   window.addEventListener("servicehub-auth-change", callback);
-  window.addEventListener("servicehub-theme-change", callback);
 
   return () => {
     window.removeEventListener("storage", callback);
     window.removeEventListener("servicehub-auth-change", callback);
+  };
+}
+
+function getUserSnapshot() {
+  return (
+    localStorage.getItem("servicehub_user") ||
+    sessionStorage.getItem("servicehub_user")
+  );
+}
+
+function getServerUserSnapshot() {
+  return null;
+}
+
+function subscribeTheme(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("servicehub-theme-change", callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
     window.removeEventListener("servicehub-theme-change", callback);
   };
-};
+}
 
-const getUserSnapshot = () =>
-  localStorage.getItem("servicehub_user") ||
-  sessionStorage.getItem("servicehub_user");
+function getThemeSnapshot(): "light" | "dark" {
+  const savedTheme = localStorage.getItem("servicehub-theme");
 
-const getThemeSnapshot = () =>
-  localStorage.getItem("servicehub-theme") ||
-  document.documentElement.getAttribute("data-theme") ||
-  "light";
+  if (savedTheme === "dark" || savedTheme === "light") {
+    return savedTheme;
+  }
 
-const getServerSnapshot = () => null;
-const getServerThemeSnapshot = () => "light";
+  return document.documentElement.getAttribute("data-theme") === "dark"
+    ? "dark"
+    : "light";
+}
+
+function getServerThemeSnapshot(): "light" | "dark" {
+  return "light";
+}
 
 export default function AdminNavbar({
   onMenuClick,
 }: AdminNavbarProps) {
   const router = useRouter();
+  const [failedImageUrl, setFailedImageUrl] = useState("");
 
-  const userData = useSyncExternalStore(
-    subscribe,
+  const storedUser = useSyncExternalStore(
+    subscribeAuth,
     getUserSnapshot,
-    getServerSnapshot
+    getServerUserSnapshot
   );
 
   const theme = useSyncExternalStore(
-    subscribe,
+    subscribeTheme,
     getThemeSnapshot,
     getServerThemeSnapshot
   );
 
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
   let user: AdminUser | null = null;
 
   try {
-    user = userData ? JSON.parse(userData) : null;
+    user = storedUser ? JSON.parse(storedUser) : null;
   } catch {
     user = null;
   }
+
+  const avatarUrl = user?.profileImage
+    ? `${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api").replace(/\/api\/?$/, "")}${user.profileImage}`
+    : "";
+
+  const showAvatarImage =
+    Boolean(avatarUrl) && failedImageUrl !== avatarUrl;
 
   const toggleTheme = () => {
     const newTheme = theme === "light" ? "dark" : "light";
@@ -76,8 +123,8 @@ export default function AdminNavbar({
 
   const handleLogout = () => {
     localStorage.removeItem("servicehub_token");
-    sessionStorage.removeItem("servicehub_token");
     localStorage.removeItem("servicehub_user");
+    sessionStorage.removeItem("servicehub_token");
     sessionStorage.removeItem("servicehub_user");
 
     window.dispatchEvent(new Event("servicehub-auth-change"));
@@ -86,77 +133,119 @@ export default function AdminNavbar({
     router.push("/login");
   };
 
-  const avatarUrl = user?.profileImage
-    ? `${process.env.NEXT_PUBLIC_API_URL?.replace("/api", "")}${user.profileImage}`
-    : "";
+  const initial = user?.name?.trim()?.charAt(0).toUpperCase() || "A";
 
   return (
-    <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-base-300 bg-base-100 px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onMenuClick}
-          className="btn btn-ghost btn-square lg:hidden"
-          aria-label="Open sidebar"
-        >
-          <Menu size={22} />
-        </button>
+    <header className="sticky top-0 z-40 border-b border-base-300 bg-base-100">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onMenuClick}
+            className="btn btn-ghost btn-square lg:hidden"
+            aria-label="Open sidebar"
+          >
+            <Menu size={23} />
+          </button>
 
-        <div>
-          <h1 className="text-lg font-bold text-base-content sm:text-xl">
-            Admin Dashboard
-          </h1>
-
-          <p className="hidden text-xs text-base-content/60 sm:block">
-            Manage your ServiceHub platform
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 sm:gap-4">
-        <button
-          onClick={toggleTheme}
-          className="btn btn-ghost btn-circle"
-          aria-label="Toggle theme"
-        >
-          {theme === "light" ? (
-            <Moon size={20} />
-          ) : (
-            <Sun size={20} />
-          )}
-        </button>
-
-        <div className="hidden items-center gap-3 sm:flex">
-          {avatarUrl ? (
-            <img
-              src={avatarUrl}
-              alt="Admin"
-              className="h-10 w-10 rounded-full object-cover"
-            />
-          ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-content">
-              <ShieldCheck size={20} />
+          <Link href="/" className="flex items-center gap-2">
+            <div className="rounded-xl bg-primary p-2 text-primary-content">
+              <Wrench size={22} />
             </div>
-          )}
 
-          <div className="hidden md:block">
-            <p className="text-sm font-semibold text-base-content">
-              {user?.name || "Administrator"}
-            </p>
-
-            <p className="text-xs text-base-content/60">
-              {user?.email || "Admin Account"}
-            </p>
-          </div>
+            <span className="text-xl font-extrabold">
+              Service<span className="text-primary">Hub</span>
+            </span>
+          </Link>
         </div>
 
-        <button
-          onClick={handleLogout}
-          className="btn btn-ghost btn-square text-error"
-          title="Logout"
-          aria-label="Logout"
-        >
-          <LogOut size={20} />
-        </button>
+        <nav className="hidden items-center gap-8 md:flex">
+          <Link href="/" className="text-sm font-semibold hover:text-primary">
+            Home
+          </Link>
+
+          <Link
+            href="/services"
+            className="text-sm font-semibold hover:text-primary"
+          >
+            Services
+          </Link>
+
+          <Link
+            href="/about"
+            className="text-sm font-semibold hover:text-primary"
+          >
+            About
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          <div className="dropdown dropdown-end">
+            <label
+              tabIndex={0}
+              className="btn btn-ghost flex h-auto gap-2 px-2"
+            >
+              <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-base-300 bg-primary text-primary-content">
+                {showAvatarImage ? (
+                  <img
+                    src={avatarUrl}
+                    alt={user?.name || "Admin"}
+                    className="h-full w-full object-cover"
+                    onError={() => setFailedImageUrl(avatarUrl)}
+                  />
+                ) : (
+                  <span className="font-bold">{initial}</span>
+                )}
+              </div>
+
+              <div className="hidden text-left sm:block">
+                <p className="max-w-28 truncate text-sm font-bold">
+                  {user?.name || "Administrator"}
+                </p>
+
+                <p className="text-xs text-base-content/60">
+                  {user?.role || "ADMIN"}
+                </p>
+              </div>
+
+              <ChevronDown size={15} />
+            </label>
+
+            <ul
+              tabIndex={0}
+              className="dropdown-content menu z-50 mt-3 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl"
+            >
+              <li>
+                <Link href="/admin/dashboard">
+                  <LayoutDashboard size={17} />
+                  Dashboard
+                </Link>
+              </li>
+
+              <li>
+                <Link href="/admin/settings">
+                  <User size={17} />
+                  My Profile
+                </Link>
+              </li>
+
+              <li>
+                <button onClick={handleLogout} className="text-error">
+                  <LogOut size={17} />
+                  Logout
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <button
+            onClick={toggleTheme}
+            className="btn btn-ghost btn-circle"
+            aria-label="Toggle theme"
+            title="Toggle dark/light mode"
+          >
+            {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
+          </button>
+        </div>
       </div>
     </header>
   );
