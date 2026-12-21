@@ -3,8 +3,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, Star, Trash2, Eye } from "lucide-react";
+import { Clock, Star, Trash2, Eye, ImageOff } from "lucide-react";
 import type { Service } from "@/types/service";
+import API_URL from "@/lib/api";
 
 interface SavedServiceCardProps {
   service: Service;
@@ -19,21 +20,31 @@ export default function SavedServiceCard({
   onRemove,
   removing,
 }: SavedServiceCardProps) {
+  const imageUrl = service.image
+    ? service.image.startsWith("http")
+      ? service.image
+      : `${API_URL.replace(/\/api\/?$/, "")}${service.image.startsWith("/") ? service.image : `/${service.image}`}`
+    : "";
+
   return (
     <article className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm transition hover:shadow-md">
       <div className="relative h-52 w-full bg-base-200">
-        {service.image ? (
+        {imageUrl ? (
           <Image
-            src={service.image}
+            src={imageUrl}
             alt={service.name}
             fill
             unoptimized
             className="object-cover"
             sizes="(max-width: 768px) 100vw, 50vw"
+            onError={(event) => {
+              event.currentTarget.style.display = "none";
+            }}
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-base-content/40">
-            No Image Available
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-base-content/40">
+            <ImageOff size={35} />
+            <span className="text-sm">No Image Available</span>
           </div>
         )}
 
@@ -68,6 +79,7 @@ export default function SavedServiceCard({
             <p className="text-xl font-bold text-primary">
               ৳{service.price.toLocaleString("en-BD")}
             </p>
+
             <p className="mt-1 flex items-center gap-1 text-xs text-base-content/60">
               <Clock size={13} />
               {service.duration}

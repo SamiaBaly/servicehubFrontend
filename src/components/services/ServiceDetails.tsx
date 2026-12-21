@@ -12,6 +12,7 @@ import {
 
 import type { Service } from "@/types/service";
 import API_URL from "@/lib/api";
+import ServiceReviews from "./ServiceReviews";
 
 interface ServiceDetailsProps {
   service: Service;
@@ -124,6 +125,7 @@ export default function ServiceDetails({
           </Link>
         </div>
       </div>
+      <ServiceReviews serviceId={service._id} />
     </div>
   );
 }
