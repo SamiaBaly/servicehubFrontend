@@ -2,7 +2,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { RefreshCw, Users, UserRoundCheck, UserRoundX } from "lucide-react";
+import {
+  RefreshCw,
+  Users,
+  UserRoundCheck,
+  UserRoundX,
+  X,
+  ShieldCheck,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 
@@ -25,6 +32,10 @@ export default function AdminUsersPage() {
 
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const [roleUser, setRoleUser] = useState<AdminUser | null>(null);
+  const [newRole, setNewRole] = useState<"CUSTOMER" | "PROVIDER">("CUSTOMER");
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
+  const [currentAdminId, setCurrentAdminId] = useState("");
 
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("ALL");
@@ -60,6 +71,10 @@ export default function AdminUsersPage() {
           return;
         }
 
+        if (isMounted) {
+          setCurrentAdminId(user._id || user.id || "");
+        }
+
         const response = await fetch(`${API_URL}/admin/users`, {
           method: "GET",
           headers: {
@@ -88,9 +103,7 @@ export default function AdminUsersPage() {
 
         if (isMounted) {
           toast.error(
-            error instanceof Error
-              ? error.message
-              : "Something went wrong."
+            error instanceof Error ? error.message : "Something went wrong."
           );
         }
       } finally {
@@ -107,6 +120,131 @@ export default function AdminUsersPage() {
       isMounted = false;
     };
   }, [router, refreshKey]);
+
+  const getToken = () => {
+    return (
+      localStorage.getItem("servicehub_token") ||
+      sessionStorage.getItem("servicehub_token")
+    );
+  };
+
+  const handleStatusChange = async (user: AdminUser) => {
+    const action = user.isActive ? "deactivate" : "activate";
+
+    const confirmed = window.confirm(
+      `Are you sure you want to ${action} ${user.name}'s account?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const token = getToken();
+
+      if (!token) {
+        toast.error("Please login again.");
+        router.replace("/login");
+        return;
+      }
+
+      setUpdatingUserId(user._id);
+
+      const response = await fetch(
+        `${API_URL}/admin/users/${user._id}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            isActive: !user.isActive,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to update account status.");
+      }
+
+      setUsers((previousUsers) =>
+        previousUsers.map((item) =>
+          item._id === user._id
+            ? { ...item, isActive: data.user.isActive }
+            : item
+        )
+      );
+
+      toast.success(data.message);
+    } catch (error) {
+      console.error("Update User Status Error:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
+
+  const handleOpenRoleModal = (user: AdminUser) => {
+    setRoleUser(user);
+    setNewRole(user.role === "CUSTOMER" ? "PROVIDER" : "CUSTOMER");
+  };
+
+  const handleRoleChange = async () => {
+    if (!roleUser) return;
+
+    try {
+      const token = getToken();
+
+      if (!token) {
+        toast.error("Please login again.");
+        router.replace("/login");
+        return;
+      }
+
+      setUpdatingUserId(roleUser._id);
+
+      const response = await fetch(
+        `${API_URL}/admin/users/${roleUser._id}/role`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            role: newRole,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to change user role.");
+      }
+
+      setUsers((previousUsers) =>
+        previousUsers.map((item) =>
+          item._id === roleUser._id
+            ? { ...item, role: data.user.role }
+            : item
+        )
+      );
+
+      setRoleUser(null);
+      toast.success(data.message);
+    } catch (error) {
+      console.error("Change User Role Error:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
 
   const filteredUsers = useMemo(() => {
     return users.filter((user) => {
@@ -133,9 +271,7 @@ export default function AdminUsersPage() {
     (user) => user.role === "PROVIDER"
   ).length;
 
-  const inactiveUsers = users.filter(
-    (user) => !user.isActive
-  ).length;
+  const inactiveUsers = users.filter((user) => !user.isActive).length;
 
   const handleReset = () => {
     setSearch("");
@@ -253,6 +389,10 @@ export default function AdminUsersPage() {
         <AdminUserTable
           users={filteredUsers}
           onView={setSelectedUser}
+          onStatusChange={handleStatusChange}
+          onRoleChange={handleOpenRoleModal}
+          updatingUserId={updatingUserId}
+          currentAdminId={currentAdminId}
         />
       </div>
 
@@ -260,6 +400,106 @@ export default function AdminUsersPage() {
         user={selectedUser}
         onClose={() => setSelectedUser(null)}
       />
+
+      {roleUser && (
+        <div className="modal modal-open">
+          <div className="modal-box max-w-md">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold">Change User Role</h3>
+                <p className="mt-1 text-sm text-base-content/60">
+                  Update the account role for {roleUser.name}.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setRoleUser(null)}
+                className="btn btn-sm btn-circle btn-ghost"
+                disabled={updatingUserId === roleUser._id}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="mb-5 rounded-xl bg-base-200 p-4">
+              <div className="flex items-center gap-3">
+                <ShieldCheck size={22} className="text-primary" />
+                <div>
+                  <p className="font-semibold">{roleUser.name}</p>
+                  <p className="text-sm text-base-content/60">
+                    {roleUser.email}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center gap-2 text-sm">
+                <span className="badge badge-info">{roleUser.role}</span>
+                <span className="text-base-content/50">→</span>
+                <span className="badge badge-primary">{newRole}</span>
+              </div>
+            </div>
+
+            <label className="label">
+              <span className="label-text font-semibold">Select New Role</span>
+            </label>
+
+            <select
+              value={newRole}
+              onChange={(event) =>
+                setNewRole(event.target.value as "CUSTOMER" | "PROVIDER")
+              }
+              className="select select-bordered w-full"
+            >
+              <option value="CUSTOMER">Customer</option>
+              <option value="PROVIDER">Provider</option>
+            </select>
+
+            <p className="mt-2 text-xs text-base-content/60">
+              Admin accounts cannot be changed through this option.
+            </p>
+
+            <div className="modal-action">
+              <button
+                type="button"
+                onClick={() => setRoleUser(null)}
+                className="btn btn-ghost"
+                disabled={updatingUserId === roleUser._id}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRoleChange}
+                className="btn btn-primary"
+                disabled={
+                  updatingUserId === roleUser._id ||
+                  newRole === roleUser.role
+                }
+              >
+                {updatingUserId === roleUser._id ? (
+                  <>
+                    <span className="loading loading-spinner loading-sm" />
+                    Updating...
+                  </>
+                ) : (
+                  "Update Role"
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="modal-backdrop"
+            onClick={() => {
+              if (updatingUserId !== roleUser._id) {
+                setRoleUser(null);
+              }
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

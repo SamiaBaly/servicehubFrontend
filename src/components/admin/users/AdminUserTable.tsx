@@ -7,6 +7,7 @@ import {
   UserRound,
   UserCheck,
   UserX,
+  RefreshCw,
 } from "lucide-react";
 
 export interface AdminUser {
@@ -24,6 +25,7 @@ interface AdminUserTableProps {
   users: AdminUser[];
   onView: (user: AdminUser) => void;
   onStatusChange: (user: AdminUser) => void;
+  onRoleChange: (user: AdminUser) => void;
   updatingUserId: string | null;
   currentAdminId: string;
 }
@@ -32,6 +34,7 @@ export default function AdminUserTable({
   users,
   onView,
   onStatusChange,
+  onRoleChange,
   updatingUserId,
   currentAdminId,
 }: AdminUserTableProps) {
@@ -81,6 +84,7 @@ export default function AdminUserTable({
               {users.map((user) => {
                 const isUpdating = updatingUserId === user._id;
                 const isCurrentAdmin = user._id === currentAdminId;
+                const canManage = user.role !== "ADMIN" && !isCurrentAdmin;
 
                 return (
                   <tr key={user._id}>
@@ -119,7 +123,9 @@ export default function AdminUserTable({
 
                     <td>
                       <span
-                        className={`badge ${user.isActive ? "badge-success" : "badge-error"
+                        className={`badge ${user.isActive
+                            ? "badge-success"
+                            : "badge-error"
                           }`}
                       >
                         {user.isActive ? "Active" : "Inactive"}
@@ -141,29 +147,41 @@ export default function AdminUserTable({
                           <Eye size={18} />
                         </button>
 
-                        {user.role !== "ADMIN" && !isCurrentAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => onStatusChange(user)}
-                            disabled={isUpdating}
-                            className={`btn btn-sm btn-ghost btn-square ${user.isActive
-                                ? "text-error"
-                                : "text-success"
-                              }`}
-                            title={
-                              user.isActive
-                                ? "Deactivate User"
-                                : "Activate User"
-                            }
-                          >
-                            {isUpdating ? (
-                              <span className="loading loading-spinner loading-xs" />
-                            ) : user.isActive ? (
-                              <UserX size={18} />
-                            ) : (
-                              <UserCheck size={18} />
-                            )}
-                          </button>
+                        {canManage && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onRoleChange(user)}
+                              disabled={isUpdating}
+                              className="btn btn-sm btn-ghost btn-square text-primary"
+                              title="Change User Role"
+                            >
+                              <RefreshCw size={18} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => onStatusChange(user)}
+                              disabled={isUpdating}
+                              className={`btn btn-sm btn-ghost btn-square ${user.isActive
+                                  ? "text-error"
+                                  : "text-success"
+                                }`}
+                              title={
+                                user.isActive
+                                  ? "Deactivate User"
+                                  : "Activate User"
+                              }
+                            >
+                              {isUpdating ? (
+                                <span className="loading loading-spinner loading-xs" />
+                              ) : user.isActive ? (
+                                <UserX size={18} />
+                              ) : (
+                                <UserCheck size={18} />
+                              )}
+                            </button>
+                          </>
                         )}
                       </div>
                     </td>
