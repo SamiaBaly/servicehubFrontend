@@ -140,9 +140,9 @@ export default function LoginPage() {
 
             <div className="mb-8">
 
-              <div className="mb-5 inline-flex rounded-2xl bg-primary/10 p-3 text-primary">
+              {/* <div className="mb-5 inline-flex rounded-2xl bg-primary/10 p-3 text-primary">
                 <LogIn size={28} />
-              </div>
+              </div> */}
 
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-primary">
                 <Wrench size={14} />

@@ -53,10 +53,15 @@ export default function Footer() {
           </p>
 
           {/* Social Links */}
-          <div className="mt-6 flex items-center gap-3">
 
+          {/* Social Icons */}
+
+          {/* Social Links */}
+          <div className="mt-6 flex items-center gap-3">
             <a
-              href="#"
+              href="https://www.facebook.com/"
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label="Facebook"
               className="flex h-10 w-10 items-center justify-center rounded-full border border-base-300 bg-base-100 transition-all duration-200 hover:border-primary hover:bg-primary hover:text-primary-content"
             >
@@ -64,7 +69,9 @@ export default function Footer() {
             </a>
 
             <a
-              href="#"
+              href="https://www.instagram.com/"
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label="Instagram"
               className="flex h-10 w-10 items-center justify-center rounded-full border border-base-300 bg-base-100 transition-all duration-200 hover:border-primary hover:bg-primary hover:text-primary-content"
             >
@@ -72,15 +79,17 @@ export default function Footer() {
             </a>
 
             <a
-              href="#"
+              href="https://www.linkedin.com/"
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label="LinkedIn"
               className="flex h-10 w-10 items-center justify-center rounded-full border border-base-300 bg-base-100 transition-all duration-200 hover:border-primary hover:bg-primary hover:text-primary-content"
             >
               <FaLinkedinIn size={17} />
             </a>
-
           </div>
-        </div>
+</div>
+
 
         {/* Quick Links */}
         <div>
