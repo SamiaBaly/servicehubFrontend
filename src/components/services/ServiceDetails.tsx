@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import type { Service } from "@/types/service";
+import API_URL from "@/lib/api";
 
 interface ServiceDetailsProps {
   service: Service;
@@ -19,6 +20,12 @@ interface ServiceDetailsProps {
 export default function ServiceDetails({
   service,
 }: ServiceDetailsProps) {
+  const imageUrl = service.image
+    ? service.image.startsWith("http")
+      ? service.image
+      : `${API_URL.replace(/\/api\/?$/, "")}${service.image.startsWith("/") ? service.image : `/${service.image}`}`
+    : "";
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <Link
@@ -32,9 +39,9 @@ export default function ServiceDetails({
       <div className="grid gap-8 lg:grid-cols-2">
         {/* Service Image */}
         <div className="relative min-h-72 overflow-hidden rounded-2xl bg-base-200 sm:min-h-96">
-          {service.image ? (
+          {imageUrl ? (
             <Image
-              src={service.image}
+              src={imageUrl}
               alt={service.name}
               fill
               unoptimized
@@ -81,6 +88,7 @@ export default function ServiceDetails({
           </div>
 
           <h2 className="text-xl font-bold">About This Service</h2>
+
           <p className="mt-3 whitespace-pre-line leading-7 text-base-content/70">
             {service.description}
           </p>
@@ -96,7 +104,8 @@ export default function ServiceDetails({
 
               <div>
                 <p className="font-semibold">
-                  {service.provider?.name || "Provider information unavailable"}
+                  {service.provider?.name ||
+                    "Provider information unavailable"}
                 </p>
                 <p className="text-sm text-base-content/60">
                   Professional Service Provider

@@ -3,20 +3,26 @@ import Link from "next/link";
 import Image from "next/image";
 import { Clock, Star, ArrowRight, UserRound } from "lucide-react";
 import type { Service } from "@/types/service";
+import API_URL from "@/lib/api";
 
 interface ServiceCardProps {
   service: Service;
 }
 
 export default function ServiceCard({ service }: ServiceCardProps) {
+  const imageUrl = service.image
+    ? service.image.startsWith("http")
+      ? service.image
+      : `${API_URL.replace(/\/api\/?$/, "")}${service.image.startsWith("/") ? service.image : `/${service.image}`}`
+    : "";
+
   return (
     <div className="group overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-
       {/* Service Image */}
       <div className="relative h-52 overflow-hidden bg-base-200">
-        {service.image ? (
+        {imageUrl ? (
           <Image
-            src={service.image}
+            src={imageUrl}
             alt={service.name}
             fill
             unoptimized
